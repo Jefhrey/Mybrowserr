@@ -34,6 +34,7 @@ class Server:
                 break
 
             method, target, protocol = statusLine.split()
+            print(f"REQUEST: {method} {target}")
             headers = {}
             while True:
                 line = request.readline().decode("utf8")

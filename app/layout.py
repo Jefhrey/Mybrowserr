@@ -10,6 +10,8 @@ class Layout:
         self.weight = "normal"
         self.style = "roman"
         self.size = 16
+        # self.size = 30
+        self.base_font = tkinter.font.nametofont("TkDefaultFont")
         self.line = []
         self.line_width = 0
         self.last_space = 0
@@ -252,8 +254,16 @@ class Layout:
     def getFont(self,size, weight, style):
         key = (size, weight, style)
         if key not in self.fonts:
-            font = tkinter.font.Font(family="Finlandica Headline",size=size, weight=weight,
-                slant=style)
+            # font = tkinter.font.Font(family="Finlandica Headline",size=size, weight=weight,
+            #     slant=style)
+
+            font = self.base_font.copy()
+
+            font.configure(
+                size=size,
+                weight=weight,
+                slant=style
+            )
             label = tkinter.Label(font=font)   # Dummy widget using the font for improved performance, as per official documentation
             self.fonts[key] = (font, label)
         return self.fonts[key][0]

@@ -3,26 +3,63 @@ import ssl
 import time
 import gzip
 from globals import sockets, browserCache
+import re
 
 # Cache is in the form {"label": ["expiryTime", "content"]}
 
+URL_PATTERN = re.compile(
+    r"^(?P<scheme>https?)://"
+    r"(?P<host>[^/?#:]+)"
+    r"(?::(?P<port>\d+))?"
+    r"(?P<path>[^#]*)"
+    r"(?:#.*)?$",
+    re.IGNORECASE
+)
+
 
 class URL:
-    def __init__(self, URL):
-        self.url = URL
-        self.scheme, URL = URL.split("://", 1)
-        assert self.scheme in ["http", "https"]
-        if self.scheme == "http":
-            self.port = 80
-        elif self.scheme == "https":
-            self.port = 443
-        if "/" not in URL:
-            URL = URL + "/" 
-        self.host, URL = URL.split("/", 1)
-        if ":" in self.host:
-            self.host, port = self.host.split(":", 1)
+    # def __init__(self, URL):
+    #     self.url = URL
+    #     self.scheme, URL = URL.split("://", 1)
+    #     assert self.scheme in ["http", "https"]
+    #     if self.scheme == "http":
+    #         self.port = 80
+    #     elif self.scheme == "https":
+    #         self.port = 443
+    #     if "/" not in URL:
+    #         URL = URL + "/" 
+    #     self.host, URL = URL.split("/", 1)
+    #     if ":" in self.host:
+    #         self.host, port = self.host.split(":", 1)
+    #         self.port = int(port)
+    #     self.path = "/" + URL
+
+
+    def __init__(self, url):
+        self.url = url.strip()
+
+        match = URL_PATTERN.fullmatch(self.url)
+
+        if not match:
+            raise ValueError(f"Invalid URL: {self.url}")
+
+        self.scheme = match.group("scheme").lower()
+        self.host = match.group("host")
+
+        port = match.group("port")
+
+        if port:
             self.port = int(port)
-        self.path = "/" + URL
+            if not 1 <= self.port <= 65535:
+                raise ValueError("Invalid port number")
+        else:
+            self.port = 80 if self.scheme == "http" else 443
+
+        self.path = match.group("path")
+
+        if not self.path or self.path.startswith("?"):
+            self.path = "/" + self.path
+
 
     def addHeaders(self, req, headers):
         for header in headers:
